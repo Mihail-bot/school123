@@ -10,6 +10,8 @@ import ru.hogwarts.school123.service.StudentService;
 import java.util.Collection;
 import java.util.Collections;
 
+import static org.springframework.data.jpa.domain.AbstractPersistable_.id;
+
 @RestController
 @RequestMapping("/student")
 public class StudentController {
@@ -21,12 +23,10 @@ public class StudentController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Student> getStudentInfo(@PathVariable Long id) {
-        Student student = studentService.findStudent(id);
-        if (student == null) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(student);
+    public Collection<Student> getStudentsByAgeRange (@RequestParam (required = false) int ageMin, @RequestParam (required = false) int ageMax) {
+
+
+      return studentService.getStudentByAgeRange(ageMin,ageMax);
     }
 
     @PostMapping
@@ -50,10 +50,17 @@ public class StudentController {
     }
 
     @GetMapping
-    public ResponseEntity<Collection<Student>> findStudents(@RequestParam(required = false) int age) {
+    public ResponseEntity<Collection<Student>> findStudents(@RequestParam int age) {
         if (age > 0) {
-            return ResponseEntity.ok(studentService.findByAge(age));
+          //  return ResponseEntity.ok(studentService.findByAge(age));
         }
         return ResponseEntity.ok(Collections.emptyList());
+    }
+
+    @GetMapping("/{id}/faculty")
+    public ResponseEntity<ru.hogwarts.school123.model.Faculty> getStudentFaculty(@PathVariable Long id) {
+        return studentService.getStudentById(id)
+                .map(student -> ResponseEntity.ok(student.getFaculty()))
+                .orElse(ResponseEntity.notFound().build());
     }
 }

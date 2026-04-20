@@ -3,7 +3,9 @@ package ru.hogwarts.school123.service;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Objects;
+import java.util.Optional;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import ru.hogwarts.school123.repository.FacultyRepository;
 import ru.hogwarts.school123.model.Faculty;
@@ -11,6 +13,7 @@ import ru.hogwarts.school123.model.Faculty;
 @Service
 public class FacultyService {
 
+    @Autowired
     private final FacultyRepository facultyRepository;
 
     public FacultyService(FacultyRepository facultyRepository) {
@@ -40,5 +43,13 @@ public class FacultyService {
             }
         }
         return result;
+    }
+
+    public Collection<Faculty> searchFaculties(String query) {
+        return facultyRepository.findByNameContainingIgnoreCaseOrColorContainingIgnoreCase(query, query);
+    }
+
+    public Optional<Faculty> getFacultyById(Long id) {
+        return facultyRepository.findById(id);
     }
 }
