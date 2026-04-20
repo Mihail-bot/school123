@@ -1,12 +1,21 @@
 package ru.hogwarts.school123.model;
 
+import jakarta.persistence.*;
+import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Objects;
 
+@Entity
 public class Faculty {
 
-    private long id;
-    private String name, color;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
+
+    private String name, color;
     public Faculty() {
     }
 
@@ -62,5 +71,12 @@ public class Faculty {
 
     public void setColor(String color) {
         this.color = color;
+    }
+
+    @OneToMany(mappedBy = "faculty", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Collection<ru.hogwarts.school123.model.Student> students = new ArrayList<>();
+
+    public @Nullable Collection<ru.hogwarts.school123.model.Student> getStudents() {
+        return this.students;
     }
 }

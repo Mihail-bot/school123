@@ -1,10 +1,18 @@
 package ru.hogwarts.school123.model;
 
+import jakarta.persistence.*;
+import org.jspecify.annotations.Nullable;
+
 import java.util.Objects;
 
+@Entity
 public class Student {
 
-    private long id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+
     private String name;
     private int age;
 
@@ -63,5 +71,13 @@ public class Student {
 
     public void setAge(int age) {
         this.age = age;
+    }
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "faculty_id")
+    private ru.hogwarts.school123.model.Faculty faculty;
+
+    public  ru.hogwarts.school123.model.Faculty getFaculty() {
+        return this.faculty;
     }
 }

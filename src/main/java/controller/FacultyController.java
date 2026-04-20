@@ -1,6 +1,7 @@
 package ru.hogwarts.school123.controller;
 
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -14,6 +15,7 @@ import java.util.Collections;
 @RequestMapping("/faculty")
 public class FacultyController {
 
+    @Autowired
     private final FacultyService facultyService;
 
     public FacultyController(FacultyService facultyService) {
@@ -55,5 +57,17 @@ public class FacultyController {
             return ResponseEntity.ok(facultyService.findByColor(color));
         }
         return ResponseEntity.ok(Collections.emptyList());
+    }
+
+    @GetMapping("/search")
+    public Collection<Faculty> searchFaculties(@RequestParam String query) {
+        return facultyService.searchFaculties(query);
+    }
+
+    @GetMapping("/{id}/students")
+    public ResponseEntity<Collection<ru.hogwarts.school123.model.Student>> getFacultyStudents(@PathVariable Long id) {
+        return facultyService.getFacultyById(id)
+                .map(faculty -> ResponseEntity.ok(faculty.getStudents()))
+                .orElse(ResponseEntity.notFound().build());
     }
 }
