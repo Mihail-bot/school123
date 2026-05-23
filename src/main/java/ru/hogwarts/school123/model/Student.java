@@ -1,7 +1,6 @@
 package ru.hogwarts.school123.model;
 
 import jakarta.persistence.*;
-import org.jspecify.annotations.Nullable;
 
 import java.util.Objects;
 

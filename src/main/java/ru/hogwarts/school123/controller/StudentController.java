@@ -10,8 +10,6 @@ import ru.hogwarts.school123.service.StudentService;
 import java.util.Collection;
 import java.util.Collections;
 
-import static org.springframework.data.jpa.domain.AbstractPersistable_.id;
-
 @RestController
 @RequestMapping("/student")
 public class StudentController {
