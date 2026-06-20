@@ -1,12 +1,35 @@
 package ru.hogwarts.school123.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
+import ru.hogwarts.school123.model.Student;
 
 import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
 
 @Repository
-public interface StudentRepository extends JpaRepository<ru.hogwarts.school123.model.Student, Long> {
+public interface StudentRepository extends JpaRepository<Student, Long> {
 
-    Collection<ru.hogwarts.school123.model.Student> findByAgeBetween(int ageMin, int ageMax);
+    // Необходимые методы для StudentService
+    Collection<Student> findByAgeBetween(int ageMin, int ageMax);
+
+    Collection<Student> findByAge(int age);
+
+    // Дополнительные полезные методы
+    Optional<Student> findById(Long id);
+
+    List<Student> findAll();
+
+    void deleteById(Long id);
+
+    boolean existsById(Long id);
+
+    // Дополнительные запросы для расширения функциональности
+    @Query("SELECT s FROM Student s WHERE s.age >= :minAge ORDER BY s.age")
+    List<Student> findStudentsByMinAge(@org.springframework.data.repository.query.Param("minAge") int minAge);
+
+    @Query("SELECT s FROM Student s WHERE s.age <= :maxAge ORDER BY s.age DESC")
+    List<Student> findStudentsByMaxAge(@org.springframework.data.repository.query.Param("maxAge") int maxAge);
 }
