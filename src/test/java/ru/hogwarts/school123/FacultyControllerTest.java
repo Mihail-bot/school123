@@ -1,4 +1,4 @@
-package ru.hogwarts.school123.controller;
+package ru.hogwarts.school123;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -10,6 +10,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import ru.hogwarts.school123.controller.FacultyController;
 import ru.hogwarts.school123.model.Faculty;
 import ru.hogwarts.school123.model.Student;
 import ru.hogwarts.school123.service.FacultyService;

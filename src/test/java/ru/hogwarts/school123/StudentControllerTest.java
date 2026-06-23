@@ -1,4 +1,4 @@
-package ru.hogwarts.school123.controller;
+package ru.hogwarts.school123;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
