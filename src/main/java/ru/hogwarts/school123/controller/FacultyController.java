@@ -24,6 +24,8 @@ public class FacultyController {
         this.facultyService = facultyService;
     }
 
+
+
     @GetMapping("/{id}")
     public ResponseEntity<Faculty> getFacultyInfo(@PathVariable Long id) {
         logger.info("Fetching faculty with id: {}", id);
@@ -36,10 +38,15 @@ public class FacultyController {
     }
 
     @PostMapping
-    public ResponseEntity<Faculty> createFaculty(@Valid @RequestBody Faculty faculty) {
-        logger.info("Creating new faculty: {}", faculty.getName());
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(facultyService.addFaculty(faculty));
+    public ResponseEntity<?> createFaculty(@RequestBody Faculty faculty) {
+        try {
+            return ResponseEntity.status(HttpStatus.CREATED).body(facultyService.addFaculty(faculty));
+        } catch (IllegalArgumentException e) {
+            if (e.getMessage().contains("already exists")) {
+                return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
+            }
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+        }
     }
 
     @PutMapping
@@ -85,5 +92,9 @@ public class FacultyController {
         return facultyService.getFacultyById(id)
                 .map(faculty -> ResponseEntity.ok(faculty.getStudents()))
                 .orElse(ResponseEntity.notFound().build());
+    }
+    @GetMapping("/color/{color}")
+    public ResponseEntity<Collection<Faculty>> getFacultiesByColor(@PathVariable String color) {
+        return ResponseEntity.ok(facultyService.findByColor(color));
     }
 }

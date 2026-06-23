@@ -8,6 +8,7 @@ import org.springframework.http.*;
 import org.springframework.test.annotation.DirtiesContext;
 import ru.hogwarts.school123.model.Faculty;
 import ru.hogwarts.school123.model.Student;
+import ru.hogwarts.school123.repository.FacultyRepository;
 import ru.hogwarts.school123.repository.StudentRepository;
 
 import java.util.Arrays;
@@ -27,6 +28,9 @@ class StudentControllerTest {
     @Autowired
     private StudentRepository studentRepository;
 
+    @Autowired
+    private FacultyRepository facultyRepository;
+
     private final String BASE_URL = "/student";
 
     // Тестовые данные
@@ -40,6 +44,18 @@ class StudentControllerTest {
     private Student createSavedStudent() {
         Student student = createTestStudent();
         return studentRepository.save(student);
+    }
+
+    private Faculty createTestFaculty() {
+        Faculty faculty = new Faculty();
+        faculty.setName("Gryffindor");
+        faculty.setColor("Red and Gold");
+        return faculty;
+    }
+
+    private Faculty createSavedFaculty() {
+        Faculty faculty = createTestFaculty();
+        return facultyRepository.save(faculty);
     }
 
     // 1. Тест для GET /student/{id} - получение студента по ID
@@ -220,10 +236,12 @@ class StudentControllerTest {
     void getStudentFaculty_ShouldReturnFaculty_WhenStudentHasFaculty() {
         // Given
         Student student = createSavedStudent();
+        Faculty faculty = createSavedFaculty();
 
-        Faculty faculty = new Faculty();
+
         faculty.setName("Gryffindor");
-        faculty.setColor("Red and Gold");
+
+        facultyRepository.save(faculty);
 
         student.setFaculty(faculty);
         studentRepository.save(student);

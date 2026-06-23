@@ -77,14 +77,8 @@ public class StudentController {
     // Получение факультета студента
     @GetMapping("/{id}/faculty")
     public ResponseEntity<Faculty> getStudentFaculty(@PathVariable Long id) {
-        return (ResponseEntity<Faculty>) studentService.getStudentById(id)
-                .map(student -> {
-                    Faculty faculty = student.getFaculty();
-                    if (faculty == null) {
-                        return ResponseEntity.<Faculty>notFound().build();
-                    }
-                    return ResponseEntity.ok(faculty);
-                })
+        return (ResponseEntity<Faculty>) studentService.getFacultyOfStudent(id)
+                .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 }

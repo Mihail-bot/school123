@@ -76,4 +76,11 @@ public class StudentService {
         }
         return studentRepository.findByAge(age);
     }
+    public Optional getFacultyOfStudent(Long id) {
+        Student student = studentRepository.findById(id).get();
+        if (student != null) {
+            return Optional.ofNullable(student.getFaculty());
+        }
+        return null;
+    }
 }
