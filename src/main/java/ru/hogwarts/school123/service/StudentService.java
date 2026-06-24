@@ -1,6 +1,7 @@
 package ru.hogwarts.school123.service;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
@@ -82,5 +83,19 @@ public class StudentService {
             return Optional.ofNullable(student.getFaculty());
         }
         return null;
+    }
+
+
+    public long getStudentsCount() {
+        return studentRepository.getTotalStudentsCount();
+    }
+
+    public Double getAverageAge() {
+        return studentRepository.getAverageAge(); // может быть null
+    }
+
+    public List<Student> getLastFiveStudents() {
+        return studentRepository.findTop5ByOrderByIdDesc();
+        // или return studentRepository.findLastFiveStudents(PageRequest.of(0, 5));
     }
 }
