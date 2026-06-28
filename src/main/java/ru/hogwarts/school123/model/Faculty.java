@@ -2,9 +2,11 @@ package ru.hogwarts.school123.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
 import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Objects;
+import java.util.List;
 
 @Entity
 public class Faculty {
@@ -13,23 +15,30 @@ public class Faculty {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank(message = "Название факультета не может быть пустым")
+    @Size(max = 100, message = "Название факультета не может превышать 100 символов")
     private String name;
+
+    @NotBlank(message = "Цвет факультета не может быть пустым")
+    @Size(max = 50, message = "Цвет факультета не может превышать 50 символов")
     private String color;
 
-    @OneToMany(mappedBy = "faculty", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "faculty", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonIgnore
-    private Collection<Student> students = new ArrayList<>();
+    private List<Student> students = new ArrayList<>();
 
     public Faculty() {
     }
 
-    public Faculty(Long id, String name, String color) {
+    public Faculty(Long id, String name, String color, List<Student> students) {
         this.id = id;
         this.name = name;
         this.color = color;
+        if (students != null) {
+            this.students = students;
+        }
     }
 
-    // Геттеры и сеттеры
     public Long getId() {
         return id;
     }
@@ -54,44 +63,11 @@ public class Faculty {
         this.color = color;
     }
 
-    public Collection<Student> getStudents() {
+    public List<Student> getStudents() {
         return students;
     }
 
-    public void setStudents(Collection<Student> students) {
+    public void setStudents(List<Student> students) {
         this.students = students;
-    }
-
-    // Вспомогательные методы для управления связью
-    public void addStudent(Student student) {
-        students.add(student);
-        student.setFaculty(this);
-    }
-
-    public void removeStudent(Student student) {
-        students.remove(student);
-        student.setFaculty(null);
-    }
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        Faculty faculty = (Faculty) o;
-        return Objects.equals(id, faculty.id);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hashCode(id);
-    }
-
-    @Override
-    public String toString() {
-        return "Faculty{" +
-                "id=" + id +
-                ", name='" + name + '\'' +
-                ", color='" + color + '\'' +
-                '}';
     }
 }

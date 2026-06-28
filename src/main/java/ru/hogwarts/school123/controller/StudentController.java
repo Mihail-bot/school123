@@ -1,100 +1,89 @@
 package ru.hogwarts.school123.controller;
 
+import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import ru.hogwarts.school123.model.Faculty;
 import ru.hogwarts.school123.model.Student;
 import ru.hogwarts.school123.service.StudentService;
 
-import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 
 @RestController
 @RequestMapping("/student")
+@Validated
 public class StudentController {
 
+    private static final Logger log = LoggerFactory.getLogger(StudentController.class);
     private final StudentService studentService;
 
     public StudentController(StudentService studentService) {
         this.studentService = studentService;
     }
 
-    // Получение студента по ID
     @GetMapping("/{id}")
-    public ResponseEntity<Student> getStudent(@PathVariable Long id) {
-        return studentService.getStudentById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public Student getStudent(@PathVariable Long id) {
+        log.info("GET /student/{}", id);
+        return studentService.findStudentOrThrow(id);
     }
 
-    // Создание студента
     @PostMapping
-    public ResponseEntity<Student> createStudent(@RequestBody Student student) {
-        Student createdStudent = studentService.addStudent(student);
-        return ResponseEntity.status(HttpStatus.CREATED).body(createdStudent);
+    @ResponseStatus(HttpStatus.CREATED)
+    public Student createStudent(@Valid @RequestBody Student student) {
+        log.info("POST /student, name: {}", student.getName());
+        return studentService.addStudent(student);
     }
 
-    // Редактирование студента
-    @PutMapping
-    public ResponseEntity<Student> editStudent(@RequestBody Student student) {
-        Student foundStudent = studentService.editStudent(student);
-        if (foundStudent == null) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
-        }
-        return ResponseEntity.ok(foundStudent);
+    @PutMapping("/{id}")
+    public Student updateStudent(@PathVariable Long id, @Valid @RequestBody Student student) {
+        log.info("PUT /student/{}", id);
+        student.setId(id);
+        return studentService.editStudent(student);
     }
 
-    // Удаление студента
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteStudent(@PathVariable Long id) {
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteStudent(@PathVariable Long id) {
+        log.info("DELETE /student/{}", id);
         studentService.deleteStudent(id);
-        return ResponseEntity.noContent().build();
     }
 
-    // Поиск студентов по возрасту
     @GetMapping("/age")
-    public ResponseEntity<Collection<Student>> findStudentsByAge(@RequestParam int age) {
-        if (age <= 0) {
-            return ResponseEntity.badRequest().build();
-        }
-        Collection<Student> students = studentService.findByAge(age);
-        return ResponseEntity.ok(students);
+    public List<Student> findStudentsByAge(@RequestParam int age) {
+        log.info("GET /student/age?age={}", age);
+        return studentService.findByAge(age);
     }
 
-    // Поиск студентов по диапазону возраста
     @GetMapping("/age-range")
-    public ResponseEntity<Collection<Student>> getStudentsByAgeRange(
-            @RequestParam int ageMin,
-            @RequestParam int ageMax) {
-        if (ageMin < 0 || ageMax < 0 || ageMin > ageMax) {
-            return ResponseEntity.badRequest().build();
-        }
-        Collection<Student> students = studentService.getStudentByAgeRange(ageMin, ageMax);
-        return ResponseEntity.ok(students);
+    public List<Student> getStudentsByAgeRange(@RequestParam int ageMin, @RequestParam int ageMax) {
+        log.info("GET /student/age-range?min={}&max={}", ageMin, ageMax);
+        return studentService.getStudentByAgeRange(ageMin, ageMax);
     }
 
-    // Получение факультета студента
     @GetMapping("/{id}/faculty")
-    public ResponseEntity<Faculty> getStudentFaculty(@PathVariable Long id) {
-        return (ResponseEntity<Faculty>) studentService.getFacultyOfStudent(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public Faculty getStudentFaculty(@PathVariable Long id) {
+        log.info("GET /student/{}/faculty", id);
+        return studentService.getFacultyOfStudent(id).orElse(null);
     }
 
     @GetMapping("/count")
-    public ResponseEntity<Long> getCount() {
-        return ResponseEntity.ok(studentService.getStudentsCount());
+    public long getCount() {
+        log.info("GET /student/count");
+        return studentService.getStudentsCount();
     }
 
     @GetMapping("/avg-age")
-    public ResponseEntity<Double> getAverageAge() {
-        return ResponseEntity.ok(studentService.getAverageAge());
+    public Double getAverageAge() {
+        log.info("GET /student/avg-age");
+        return studentService.getAverageAge();
     }
 
     @GetMapping("/last-five")
-    public ResponseEntity<List<Student>> getLastFive() {
-        return ResponseEntity.ok(studentService.getLastFiveStudents());
+    public List<Student> getLastFive() {
+        log.info("GET /student/last-five");
+        return studentService.getLastFiveStudents();
     }
 }

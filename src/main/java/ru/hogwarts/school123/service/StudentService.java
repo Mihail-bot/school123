@@ -1,101 +1,119 @@
 package ru.hogwarts.school123.service;
 
-import java.util.Collection;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import ru.hogwarts.school123.exception.InvalidStudentDataException;
+import ru.hogwarts.school123.exception.StudentNotFoundException;
+import ru.hogwarts.school123.model.Faculty;
+import ru.hogwarts.school123.model.Student;
+import ru.hogwarts.school123.repository.StudentRepository;
+
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.stereotype.Service;
-import ru.hogwarts.school123.repository.StudentRepository;
-import ru.hogwarts.school123.model.Student;
-
 @Service
+@Transactional(readOnly = true)
 public class StudentService {
 
+    private static final Logger log = LoggerFactory.getLogger(StudentService.class);
     private final StudentRepository studentRepository;
 
     public StudentService(StudentRepository studentRepository) {
         this.studentRepository = studentRepository;
     }
 
+    @Transactional
     public Student addStudent(Student student) {
-        if (student.getName() == null || student.getName().isBlank()) {
-            throw new IllegalArgumentException("Student name cannot be empty");
-        }
-        if (student.getAge() < 0 || student.getAge() > 100) {
-            throw new IllegalArgumentException("Student age must be between 0 and 100");
-        }
+        log.info("Creating student: {}", student.getName());
+        validateStudent(student);
         return studentRepository.save(student);
     }
 
-    public Optional<Student> findStudent(long id) {
+    public Student findStudentOrThrow(Long id) {
+        return studentRepository.findById(id)
+                .orElseThrow(() -> new StudentNotFoundException(id));
+    }
+
+    public Optional<Student> findStudent(Long id) {
         return studentRepository.findById(id);
     }
 
+    @Transactional
     public Student editStudent(Student student) {
         if (student.getId() == null) {
-            throw new IllegalArgumentException("Student ID cannot be null for update");
+            throw new InvalidStudentDataException("Student ID cannot be null for update");
         }
-
-        return studentRepository.findById(student.getId())
-                .map(existingStudent -> {
-                    // Обновляем только переданные поля
-                    if (student.getName() != null) {
-                        existingStudent.setName(student.getName());
-                    }
-                    if (student.getAge() > 0) {
-                        existingStudent.setAge(student.getAge());
-                    }
-                    return studentRepository.save(existingStudent);
-                })
-                .orElseThrow(() -> new RuntimeException("Student not found with id: " + student.getId()));
+        Student existing = findStudentOrThrow(student.getId());
+        if (student.getName() != null && !student.getName().isBlank()) {
+            existing.setName(student.getName());
+        }
+        if (student.getAge() > 0) {
+            validateAge(student.getAge());
+            existing.setAge(student.getAge());
+        }
+        log.info("Updating student with id: {}", student.getId());
+        return studentRepository.save(existing);
     }
 
-    public void deleteStudent(long id) {
+    @Transactional
+    public void deleteStudent(Long id) {
         if (!studentRepository.existsById(id)) {
-            throw new RuntimeException("Student not found with id: " + id);
+            throw new StudentNotFoundException(id);
         }
         studentRepository.deleteById(id);
+        log.info("Deleted student with id: {}", id);
     }
 
-    public Collection<Student> getStudentByAgeRange(int ageMin, int ageMax) {
+    public List<Student> findByAge(int age) {
+        validateAge(age);
+        log.info("Searching students by age: {}", age);
+        return studentRepository.findByAge(age);
+    }
+
+    public List<Student> getStudentByAgeRange(int ageMin, int ageMax) {
         if (ageMin > ageMax) {
-            throw new IllegalArgumentException("ageMin cannot be greater than ageMax");
+            throw new InvalidStudentDataException("ageMin cannot be greater than ageMax");
         }
         if (ageMin < 0 || ageMax < 0) {
-            throw new IllegalArgumentException("Age cannot be negative");
+            throw new InvalidStudentDataException("Age cannot be negative");
         }
+        log.info("Searching students by age range: {} - {}", ageMin, ageMax);
         return studentRepository.findByAgeBetween(ageMin, ageMax);
     }
 
-    public Optional<Student> getStudentById(Long id) {
-        return studentRepository.findById(id);
+    public Optional<Faculty> getFacultyOfStudent(Long studentId) {
+        return studentRepository.findById(studentId)
+                .map(Student::getFaculty);
     }
-
-    public Collection<Student> findByAge(int age) {
-        if (age < 0 || age > 100) {
-            throw new IllegalArgumentException("Age must be between 0 and 100");
-        }
-        return studentRepository.findByAge(age);
-    }
-    public Optional getFacultyOfStudent(Long id) {
-        Student student = studentRepository.findById(id).get();
-        if (student != null) {
-            return Optional.ofNullable(student.getFaculty());
-        }
-        return null;
-    }
-
 
     public long getStudentsCount() {
-        return studentRepository.getTotalStudentsCount();
+        return studentRepository.count();
     }
 
     public Double getAverageAge() {
-        return studentRepository.getAverageAge(); // может быть null
+        log.info("GET /student/avg-age");
+        return studentRepository.getAverageAge().orElse(0.0); // double автоматически упакуется в Double
     }
 
     public List<Student> getLastFiveStudents() {
         return studentRepository.findTop5ByOrderByIdDesc();
-        // или return studentRepository.findLastFiveStudents(PageRequest.of(0, 5));
+    }
+
+    private void validateStudent(Student student) {
+        if (student == null) {
+            throw new InvalidStudentDataException("Student cannot be null");
+        }
+        if (student.getName() == null || student.getName().isBlank()) {
+            throw new InvalidStudentDataException("Student name cannot be empty");
+        }
+        validateAge(student.getAge());
+    }
+
+    private void validateAge(int age) {
+        if (age < 0 || age > 100) {
+            throw new InvalidStudentDataException("Student age must be between 0 and 100");
+        }
     }
 }
