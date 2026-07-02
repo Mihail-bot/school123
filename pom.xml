@@ -92,6 +92,12 @@
 						<version>1.18.20</version>
 						<scope>provided</scope>
 					</dependency>
+					<dependency>
+						<groupId>org.liquibase</groupId>
+						<artifactId>liquibase-core</artifactId>
+						<version>4.24.0</version> <!-- актуальная версия на момент написания -->
+					</dependency>
+
 				</dependencies>
 			</plugin>
 			<plugin>
