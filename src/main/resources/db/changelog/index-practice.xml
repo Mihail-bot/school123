@@ -5,13 +5,14 @@
         xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
                       http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.9.xsd">
 
-    <changeSet id="20260602-add-indexes" author="your-name">
+    <changeSet id="20260602-add-indexes" author="MShapovalov">
         <!-- Индекс для поиска по имени студента -->
         <createIndex tableName="student" indexName="idx_student_name">
             <column name="name"/>
         </createIndex>
-
-        <!-- Составной индекс для поиска по названию и цвету факультета -->
+    </changeSet>
+    <changeSet id="20260610-add-indexes" author="MShapovalov">
+             <!-- Составной индекс для поиска по названию и цвету факультета -->
         <createIndex tableName="faculty" indexName="idx_faculty_name_color">
             <column name="name"/>
             <column name="color"/>
