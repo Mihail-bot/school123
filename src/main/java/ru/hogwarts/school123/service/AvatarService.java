@@ -1,7 +1,6 @@
 package ru.hogwarts.school123.service;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -25,9 +24,9 @@ import java.util.UUID;
 
 @Service
 @Transactional(readOnly = true)
+@Slf4j
 public class AvatarService {
 
-    private static final Logger log = LoggerFactory.getLogger(AvatarService.class);
     private final AvatarRepository avatarRepository;
     private final StudentRepository studentRepository;
 
@@ -40,74 +39,118 @@ public class AvatarService {
     }
 
     public Page<Avatar> getAvatars(int page, int size) {
+        log.info("Was invoked method for get avatars with pagination");
+        log.debug("Requested page: {}, size: {}", page, size);
         if (page < 0 || size <= 0) {
+            log.error("Invalid pagination parameters: page={}, size={}", page, size);
             throw new IllegalArgumentException("Page must be >= 0 and size > 0");
         }
         Sort sort = Sort.by(Sort.Direction.DESC, "id");
         PageRequest pageRequest = PageRequest.of(page, size, sort);
-        log.info("Fetching avatars: page={}, size={}", page, size);
-        return avatarRepository.findAllWithStudent(pageRequest);
+        Page<Avatar> avatars = avatarRepository.findAllWithStudent(pageRequest);
+        log.debug("Retrieved {} avatars out of total {}", avatars.getNumberOfElements(), avatars.getTotalElements());
+        return avatars;
     }
 
     @Transactional
     public Avatar uploadAvatar(Long studentId, MultipartFile file) throws IOException {
-        log.info("Uploading avatar for student id: {}", studentId);
-        validateFile(file);
+        log.info("Was invoked method for upload avatar");
+        log.debug("Uploading avatar for student id: {}, file name: {}", studentId, file != null ? file.getOriginalFilename() : "null");
+        try {
+            validateFile(file);
+        } catch (InvalidFileException e) {
+            log.error("File validation failed for student id {}", studentId, e);
+            throw e;
+        }
         Student student = studentRepository.findById(studentId)
-                .orElseThrow(() -> new StudentNotFoundException(studentId));
+                .orElseThrow(() -> {
+                    log.error("Student with id {} not found", studentId);
+                    return new StudentNotFoundException(studentId);
+                });
         Path uploadPath = Paths.get(uploadDir);
         if (!Files.exists(uploadPath)) {
             Files.createDirectories(uploadPath);
+            log.debug("Created upload directory: {}", uploadPath);
         }
         String fileName = UUID.randomUUID() + "_" + file.getOriginalFilename();
         Path filePath = uploadPath.resolve(fileName);
         Files.write(filePath, file.getBytes());
+        log.debug("Avatar file written to: {}", filePath);
         Avatar avatar = avatarRepository.findByStudentId(studentId).orElse(new Avatar());
         avatar.setFilePath(filePath.toString());
         avatar.setFileSize(file.getSize());
         avatar.setMediaType(file.getContentType());
         avatar.setStudent(student);
         Avatar saved = avatarRepository.save(avatar);
-        log.info("Avatar saved with id: {}", saved.getId());
+        log.info("Avatar saved with id: {}, student: {}", saved.getId(), studentId);
         return saved;
     }
 
     public Avatar getAvatarById(Long avatarId) {
+        log.info("Was invoked method for get avatar by id");
+        log.debug("Looking for avatar with id: {}", avatarId);
         return avatarRepository.findById(avatarId)
-                .orElseThrow(() -> new AvatarNotFoundException(avatarId));
+                .orElseThrow(() -> {
+                    log.error("Avatar with id {} not found", avatarId);
+                    return new AvatarNotFoundException(avatarId);
+                });
     }
 
     public Avatar getAvatarByStudentId(Long studentId) {
+        log.info("Was invoked method for get avatar by student id");
+        log.debug("Looking for avatar of student with id: {}", studentId);
         return avatarRepository.findByStudentId(studentId)
-                .orElseThrow(() -> new AvatarNotFoundException("Avatar not found for student id: " + studentId));
+                .orElseThrow(() -> {
+                    log.error("Avatar not found for student id: {}", studentId);
+                    return new AvatarNotFoundException("Avatar not found for student id: " + studentId);
+                });
     }
 
     public byte[] getAvatarImageData(Long avatarId) throws IOException {
-        Avatar avatar = getAvatarById(avatarId);
+        log.info("Was invoked method for get avatar image data");
+        log.debug("Retrieving image data for avatar id: {}", avatarId);
+        Avatar avatar;
+        try {
+            avatar = getAvatarById(avatarId);
+        } catch (AvatarNotFoundException e) {
+            log.error("Avatar not found when trying to read image data for id {}", avatarId, e);
+            throw e;
+        }
         Path filePath = Paths.get(avatar.getFilePath());
         if (!Files.exists(filePath)) {
+            log.error("Avatar file not found on disk: {}", filePath);
             throw new AvatarNotFoundException("Avatar file not found on disk: " + avatar.getFilePath());
         }
-        return Files.readAllBytes(filePath);
+        byte[] data = Files.readAllBytes(filePath);
+        log.debug("Successfully read {} bytes for avatar id {}", data.length, avatarId);
+        return data;
     }
 
     @Transactional
     public Avatar updateAvatar(Long avatarId, MultipartFile file) throws IOException {
-        log.info("Updating avatar with id: {}", avatarId);
-        validateFile(file);
+        log.info("Was invoked method for update avatar");
+        log.debug("Updating avatar with id: {}, file name: {}", avatarId, file != null ? file.getOriginalFilename() : "null");
+        try {
+            validateFile(file);
+        } catch (InvalidFileException e) {
+            log.error("File validation failed for avatar id {}", avatarId, e);
+            throw e;
+        }
         Avatar existing = getAvatarById(avatarId);
         Path uploadPath = Paths.get(uploadDir);
         if (!Files.exists(uploadPath)) {
             Files.createDirectories(uploadPath);
+            log.debug("Created upload directory: {}", uploadPath);
         }
         String newFileName = UUID.randomUUID() + "_" + file.getOriginalFilename();
         Path newFilePath = uploadPath.resolve(newFileName);
         Files.write(newFilePath, file.getBytes());
+        log.debug("New avatar file written to: {}", newFilePath);
         Path oldFilePath = Paths.get(existing.getFilePath());
         if (Files.exists(oldFilePath) && !oldFilePath.equals(newFilePath)) {
             try {
                 Files.delete(oldFilePath);
-                log.info("Deleted old avatar file: {}", oldFilePath);
+                log.debug("Deleted old avatar file: {}", oldFilePath);
             } catch (IOException e) {
                 log.warn("Failed to delete old avatar file: {}", oldFilePath, e);
             }
@@ -122,12 +165,19 @@ public class AvatarService {
 
     @Transactional
     public void deleteAvatar(Long avatarId) throws IOException {
-        log.info("Deleting avatar with id: {}", avatarId);
-        Avatar avatar = getAvatarById(avatarId);
+        log.info("Was invoked method for delete avatar");
+        log.debug("Deleting avatar with id: {}", avatarId);
+        Avatar avatar;
+        try {
+            avatar = getAvatarById(avatarId);
+        } catch (AvatarNotFoundException e) {
+            log.error("Avatar not found when trying to delete id {}", avatarId, e);
+            throw e;
+        }
         Path filePath = Paths.get(avatar.getFilePath());
         if (Files.exists(filePath)) {
             Files.delete(filePath);
-            log.info("Deleted file: {}", filePath);
+            log.debug("Deleted file: {}", filePath);
         } else {
             log.warn("File not found on disk: {}", filePath);
         }
@@ -136,15 +186,21 @@ public class AvatarService {
     }
 
     private void validateFile(MultipartFile file) {
+        log.debug("Validating file: {}", file != null ? file.getOriginalFilename() : "null");
         if (file == null || file.isEmpty()) {
+            log.error("File is null or empty");
             throw new InvalidFileException("File cannot be empty");
         }
         String contentType = file.getContentType();
         if (contentType == null || !contentType.startsWith("image/")) {
+            log.error("Invalid content type: {}", contentType);
             throw new InvalidFileException("Only image files are allowed");
         }
-        if (file.getSize() > 5 * 1024 * 1024) {
+        long size = file.getSize();
+        if (size > 5 * 1024 * 1024) {
+            log.error("File size {} exceeds 5 MB limit", size);
             throw new InvalidFileException("File size exceeds 5 MB limit");
         }
+        log.debug("File validation passed");
     }
 }
