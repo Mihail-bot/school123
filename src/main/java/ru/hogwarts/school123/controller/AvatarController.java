@@ -80,4 +80,10 @@ public class AvatarController {
         log.info("DELETE /avatars/{}", id);
         avatarService.deleteAvatar(id);
     }
+
+    @GetMapping("/sum-million")
+    public int getSumOfMillion() {
+        int n = 1_000_000;
+        return n * (n + 1) / 2; // 500000500000
+    }
 }

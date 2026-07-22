@@ -8,20 +8,25 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import ru.hogwarts.school123.model.Faculty;
 import ru.hogwarts.school123.model.Student;
+import ru.hogwarts.school123.repository.FacultyRepository;
 import ru.hogwarts.school123.service.FacultyService;
 
+import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 
 @RestController
 @RequestMapping("/faculty")
 @Validated
 public class FacultyController {
 
+    private final FacultyRepository facultyRepository;
     private static final Logger log = LoggerFactory.getLogger(FacultyController.class);
     private final FacultyService facultyService;
 
-    public FacultyController(FacultyService facultyService) {
+    public FacultyController(FacultyRepository facultyRepository,FacultyService facultyService) {
         this.facultyService = facultyService;
+        this.facultyRepository = facultyRepository;
     }
 
     @GetMapping("/{id}")
@@ -79,5 +84,14 @@ public class FacultyController {
     public long countStudentsOnFaculty(@PathVariable Long id) {
         log.info("GET /faculty/{}/students/count", id);
         return facultyService.countStudentsOnFaculty(id);
+    }
+
+    @GetMapping("/longest-name")
+    public String getLongestFacultyName() {
+        return facultyRepository.findAll().stream()
+                .map(Faculty::getName)
+                .filter(Objects::nonNull)
+                .max(Comparator.comparingInt(String::length))
+                .orElse("Нет факультетов");
     }
 }

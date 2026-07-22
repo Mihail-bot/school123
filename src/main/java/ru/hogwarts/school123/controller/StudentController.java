@@ -8,19 +8,24 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import ru.hogwarts.school123.model.Faculty;
 import ru.hogwarts.school123.model.Student;
+import ru.hogwarts.school123.repository.StudentRepository;
 import ru.hogwarts.school123.service.StudentService;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/student")
 @Validated
 public class StudentController {
 
-    private static final Logger log = LoggerFactory.getLogger(StudentController.class);
+    private final StudentRepository studentRepository;
     private final StudentService studentService;
+    private static final Logger log = LoggerFactory.getLogger(StudentController.class);
 
-    public StudentController(StudentService studentService) {
+    // Исправленный конструктор
+    public StudentController(StudentRepository studentRepository, StudentService studentService) {
+        this.studentRepository = studentRepository;
         this.studentService = studentService;
     }
 
@@ -75,15 +80,34 @@ public class StudentController {
         return studentService.getStudentsCount();
     }
 
-    @GetMapping("/avg-age")
-    public Double getAverageAge() {
-        log.info("GET /student/avg-age");
-        return studentService.getAverageAge();
-    }
+    // Закомментированный эндпоинт – если нужен, раскомментируйте и используйте сервис
+    // @GetMapping("/avg-age")
+    // public Double getAverageAge() {
+    //     log.info("GET /student/avg-age");
+    //     return studentService.getAverageAge();
+    // }
 
     @GetMapping("/last-five")
     public List<Student> getLastFive() {
         log.info("GET /student/last-five");
         return studentService.getLastFiveStudents();
+    }
+
+    @GetMapping("/names-starting-with-a")
+    public List<String> getStudentNamesStartingWithA() {
+        return studentRepository.findAll().stream()
+                .map(Student::getName)
+                .filter(name -> name != null && name.toUpperCase().startsWith("А"))
+                .map(String::toUpperCase)
+                .sorted()
+                .collect(Collectors.toList());
+    }
+
+    @GetMapping("/average-age")
+    public double getAverageAge() {
+        return studentRepository.findAll().stream()
+                .mapToInt(Student::getAge)
+                .average()
+                .orElse(0.0);
     }
 }
