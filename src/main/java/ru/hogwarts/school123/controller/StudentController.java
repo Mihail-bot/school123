@@ -110,4 +110,89 @@ public class StudentController {
                 .average()
                 .orElse(0.0);
     }
+
+    @GetMapping("/print-parallel")
+    public String printParallel() {
+        List<Student> students = studentService.getAllStudents();
+        if (students.size() < 6) {
+            return "Недостаточно студентов (нужно минимум 6)";
+        }
+
+        // Извлекаем имена в список
+        List<String> names = students.stream()
+                .map(Student::getName)
+                .collect(Collectors.toList());
+
+        // Основной поток – первые два имени
+        System.out.println(names.get(0));
+        System.out.println(names.get(1));
+
+        // Поток для 3-го и 4-го
+        Thread thread1 = new Thread(() -> {
+            System.out.println(names.get(2));
+            System.out.println(names.get(3));
+        });
+
+        // Поток для 5-го и 6-го
+        Thread thread2 = new Thread(() -> {
+            System.out.println(names.get(4));
+            System.out.println(names.get(5));
+        });
+
+        thread1.start();
+        thread2.start();
+
+        try {
+            thread1.join();
+            thread2.join();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+
+        return "Вывод выполнен параллельно";
+    }
+
+    // 2. Синхронизированный вывод
+    private synchronized void printNamesSynchronized(List<String> names) {
+        for (String name : names) {
+            System.out.println(name);
+        }
+    }
+
+    @GetMapping("/print-synchronized")
+    public String printSynchronized() {
+        List<Student> students = studentService.getAllStudents();
+        if (students.size() < 6) {
+            return "Недостаточно студентов (нужно минимум 6)";
+        }
+
+        List<String> names = students.stream()
+                .map(Student::getName)
+                .collect(Collectors.toList());
+
+        // Основной поток
+        printNamesSynchronized(names.subList(0, 2));
+
+        // Поток для 3-го и 4-го
+        Thread thread1 = new Thread(() ->
+                printNamesSynchronized(names.subList(2, 4))
+        );
+
+        // Поток для 5-го и 6-го
+        Thread thread2 = new Thread(() ->
+                printNamesSynchronized(names.subList(4, 6))
+        );
+
+        thread1.start();
+        thread2.start();
+
+        try {
+            thread1.join();
+            thread2.join();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+
+        return "Вывод выполнен синхронизированно";
+    }
 }

@@ -180,4 +180,7 @@ public class StudentService {
             throw new InvalidStudentDataException("Student age must be between 0 and 100");
         }
     }
+    public List<Student> getAllStudents() {
+        return studentRepository.findAll(); // если используется репозиторий
+    }
 }
